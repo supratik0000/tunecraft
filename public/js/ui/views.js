@@ -170,6 +170,9 @@ export function initViews() {
   $('search-clear').addEventListener('click', () => { $('search-input').value = ''; renderHome(); });
   $('credits-back').addEventListener('click', renderHome);
 
+  // Footer's Credits link (nav handler above only binds .bb-tab)
+  document.getElementById('af-credits')?.addEventListener('click', openCredits);
+
   // Top-bar search input
   $('search-input').addEventListener('input', (e) => {
     clearTimeout(searchTimer);

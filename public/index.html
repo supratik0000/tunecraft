@@ -89,35 +89,6 @@
     </div>
   </header>
 
-  <!-- Top sticky player bar (a slim strip under the brand bar) -->
-  <div class="playerbar">
-    <div class="pb-art" id="pb-art" title="Click to set album art">
-      <span class="pb-art-emoji">🎵</span>
-      <span class="pb-art-cam">📷</span>
-    </div>
-    <div class="pb-info">
-      <div class="pb-title" id="pb-title">No track playing</div>
-      <div class="pb-artist" id="pb-artist">Pick a song to start</div>
-    </div>
-    <div class="pb-controls">
-      <button class="pb-btn" id="pb-shuffle" title="Shuffle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
-      <button class="pb-btn" id="pb-prev"    title="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
-      <button class="pb-play" id="pb-play"><svg id="pb-play-icon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></button>
-      <button class="pb-btn" id="pb-next"    title="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z"/></svg></button>
-      <button class="pb-btn" id="pb-repeat"  title="Repeat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
-    </div>
-    <div class="pb-progress">
-      <span class="pb-time" id="pb-cur">0:00</span>
-      <div class="pb-track" id="pb-track"><div class="pb-fill" id="pb-fill" style="width:0%"></div></div>
-      <span class="pb-time" id="pb-tot">0:00</span>
-    </div>
-    <div class="pb-extras">
-      <button class="pb-heart" id="pb-heart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></button>
-      <button class="pb-btn" id="pb-vol-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></button>
-      <div class="pb-vol-track" id="pb-vol-track"><div class="pb-vol-fill" id="pb-vol-fill" style="width:70%"></div></div>
-    </div>
-  </div>
-
   <!-- Library drawer (left, slides in/out) -->
   <aside class="libdrawer" id="libdrawer">
     <div class="ld-head">
@@ -248,7 +219,55 @@
         </div>
       </div>
     </section>
+
+    <!-- In-content footer — appears at the end of every scroll view (Spotify pattern) -->
+    <footer class="app-footer" role="contentinfo">
+      <div class="af-inner">
+        <div class="af-brand">
+          <svg class="af-logo" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="9" width="3" height="11" rx="1.5" fill="currentColor"/>
+            <rect x="10.5" y="4" width="3" height="16" rx="1.5" fill="currentColor" opacity=".85"/>
+            <rect x="17" y="12" width="3" height="8" rx="1.5" fill="currentColor" opacity=".7"/>
+          </svg>
+          <span class="af-name">Tunecraft</span>
+        </div>
+        <nav class="af-links" aria-label="Site footer">
+          <button type="button" class="af-link" data-nav="credits" id="af-credits">Credits</button>
+          <a class="af-link" href="https://github.com/supratik0000/tunecraft" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <div class="af-byline">&copy; 2026 Tunecraft &middot; MIT licensed &middot; original catalogue, SoundHelix audio</div>
+      </div>
+    </footer>
   </main>
+
+  <!-- Bottom-fixed player bar (Spotify-style now-playing dock) -->
+  <div class="playerbar">
+    <div class="pb-art" id="pb-art" title="Click to set album art">
+      <span class="pb-art-emoji">🎵</span>
+      <span class="pb-art-cam">📷</span>
+    </div>
+    <div class="pb-info">
+      <div class="pb-title" id="pb-title">No track playing</div>
+      <div class="pb-artist" id="pb-artist">Pick a song to start</div>
+    </div>
+    <div class="pb-controls">
+      <button class="pb-btn" id="pb-shuffle" title="Shuffle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+      <button class="pb-btn" id="pb-prev"    title="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+      <button class="pb-play" id="pb-play"><svg id="pb-play-icon" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></button>
+      <button class="pb-btn" id="pb-next"    title="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zm2-8.14L11.03 12 8 14.14V9.86zM16 6h2v12h-2z"/></svg></button>
+      <button class="pb-btn" id="pb-repeat"  title="Repeat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+    </div>
+    <div class="pb-progress">
+      <span class="pb-time" id="pb-cur">0:00</span>
+      <div class="pb-track" id="pb-track"><div class="pb-fill" id="pb-fill" style="width:0%"></div></div>
+      <span class="pb-time" id="pb-tot">0:00</span>
+    </div>
+    <div class="pb-extras">
+      <button class="pb-heart" id="pb-heart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></button>
+      <button class="pb-btn" id="pb-vol-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></button>
+      <div class="pb-vol-track" id="pb-vol-track"><div class="pb-vol-fill" id="pb-vol-fill" style="width:70%"></div></div>
+    </div>
+  </div>
 
   <!-- AI Assistant slide-out -->
   <div class="ai-panel" id="ai-panel">

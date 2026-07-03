@@ -2,18 +2,20 @@
    Replaces the bottom-mounted now-playing bar of the older layout. */
 
 .playerbar{
-  grid-row:2;
+  position:fixed;
+  left:0;right:0;bottom:0;
+  height:var(--player-h);
+  z-index:95;
   display:grid;
   grid-template-columns:auto minmax(140px,1fr) auto minmax(180px,2fr) auto;
   align-items:center;
   gap:18px;
   padding:0 22px;
   background:var(--surface-2);
-  border-bottom:1px solid var(--line);
-  position:relative;
+  border-top:1px solid var(--line);
 }
 .playerbar::before{
-  content:'';position:absolute;left:0;right:0;bottom:0;height:1px;
+  content:'';position:absolute;left:0;right:0;top:-1px;height:1px;
   background:linear-gradient(90deg,transparent,var(--brand-glow),transparent);
 }
 
@@ -102,7 +104,11 @@
 .pb-vol-track:hover .pb-vol-fill{background:var(--brand)}
 
 @media (max-width:900px){
-  .playerbar{grid-template-columns:auto 1fr auto auto;gap:10px;padding:0 14px}
+  .playerbar{
+    grid-template-columns:auto 1fr auto auto;
+    gap:10px;padding:0 14px 6px;
+    height:auto;min-height:var(--player-h);
+  }
   .pb-progress{grid-column:1 / -1;order:5;padding:0 8px 8px}
   .pb-extras .pb-vol-track{display:none}
 }

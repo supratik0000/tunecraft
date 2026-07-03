@@ -1,7 +1,7 @@
 /* Hero, genre chips, genre card grid, waveform strip. */
 
 .hero{
-  padding:48px 32px 36px;position:relative;overflow:hidden;
+  padding:var(--space-6) var(--space-6) var(--space-5);position:relative;overflow:hidden;
 }
 .hero-bg{
   position:absolute;inset:0;pointer-events:none;
@@ -28,7 +28,7 @@
 
 /* Waveform visualiser strip */
 .viz-strip{
-  margin:6px 32px 8px;height:54px;border-radius:12px;
+  margin:var(--space-3) var(--space-6) var(--space-4);height:54px;border-radius:12px;
   background:var(--surface-2);overflow:hidden;position:relative;
   display:flex;align-items:center;gap:2px;padding:8px 16px;
 }
