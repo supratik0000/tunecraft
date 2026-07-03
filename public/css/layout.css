@@ -29,6 +29,31 @@
 .bb-lib:hover{color:var(--brand);border-color:var(--brand)}
 .bb-lib svg{width:18px;height:18px}
 
+/* Back / forward history chevrons */
+.bb-history{display:flex;gap:4px;align-items:center}
+.bb-nav-btn{
+  width:32px;height:32px;border-radius:50%;
+  background:var(--surface-3);border:1px solid var(--line);
+  color:var(--dim);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:color .15s, background .15s, border-color .15s, opacity .15s, transform .1s;
+}
+.bb-nav-btn svg{
+  width:16px;height:16px;
+  stroke:currentColor;fill:none;
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+}
+.bb-nav-btn:hover:not(:disabled){
+  color:var(--ink);background:var(--surface-2);border-color:var(--brand);
+}
+.bb-nav-btn:active:not(:disabled){
+  background:var(--surface-2);transform:scale(.96);
+}
+.bb-nav-btn:disabled{
+  opacity:.35;cursor:default;color:var(--faint);
+}
+
 .brand{display:flex;align-items:center;gap:10px}
 .brand-logo{
   width:34px;height:34px;border-radius:9px;
@@ -190,9 +215,12 @@
 
 /* Narrow viewports — collapse paddings */
 @media (max-width:720px){
+  .brandbar{gap:10px}
   .bb-nav{display:none}
   .brand-name{display:none}
   .bb-search{margin-left:8px}
+  .bb-nav-btn{width:30px;height:30px}
+  .bb-nav-btn svg{width:14px;height:14px}
   .card-section{padding:var(--space-4)}
   .list-head{padding:var(--space-5) var(--space-4) var(--space-4)}
 }

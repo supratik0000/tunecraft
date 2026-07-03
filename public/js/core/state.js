@@ -12,7 +12,7 @@ export const state = {
   qIdx: -1,
   shuffled: false,
   repeated: false,
-  view: { type: 'home' },   // { type: 'home' | 'liked' | 'playlist' | 'genre' | 'search', id?, g?, q? }
+  view: { type: 'home' },   // { type: 'home' | 'liked' | 'playlist' | 'genre' | 'search' | 'credits', id?, g?, q?, label? }
   mainGenre: 'all',
   currentRowList: [],
 };

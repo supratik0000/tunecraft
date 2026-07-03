@@ -76,7 +76,9 @@ export async function renamePlaylist(p) {
     await api(`/playlists/${p.id}`, { method: 'PATCH', body: { name: name.trim() } });
     await loadPlaylists();
     renderLibrary();
-    openPlaylist(p.id);
+    // Re-render current view in place — openPlaylist would be de-duped by
+    // navigate() since we're already on this playlist.
+    refreshCurrentView();
   } catch (err) { toast(err.message); }
 }
 
