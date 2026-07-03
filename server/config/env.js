@@ -7,11 +7,12 @@ export const PORT = Number(process.env.PORT) || 4000;
 export const JWT_SECRET = process.env.JWT_SECRET || 'dev-insecure-secret-change-me';
 export const TOKEN_TTL = '30d';
 
-// Turso (libSQL) database. Leave both unset to use a local SQLite file
-// at server/data/app.db instead.
-export const TURSO = {
-  url:   process.env.TURSO_DATABASE_URL || '',
-  token: process.env.TURSO_AUTH_TOKEN   || '',
+// MongoDB — required. Get a free connection string from MongoDB Atlas
+// (M0 tier, 512 MB) at https://cloud.mongodb.com. The URI can point at a
+// local mongod (mongodb://localhost:27017) for development.
+export const MONGO = {
+  uri:    process.env.MONGO_URI     || '',
+  dbName: process.env.MONGO_DB_NAME || 'tunecraft',
 };
 
 export const AI = {

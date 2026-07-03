@@ -1,77 +1,118 @@
-import { getOne, getAll, run } from '../db/connection.js';
-import { getTrack } from './tracks.service.js';
+import { ObjectId } from 'mongodb';
+import { playlists, tracks } from '../db/connection.js';
 
-async function attachTrackIds(p) {
-  const rows = await getAll(
-    'SELECT track_id FROM playlist_tracks WHERE playlist_id = ? ORDER BY added_at',
-    [p.id],
-  );
-  p.trackIds = rows.map((r) => r.track_id);
-  return p;
+// Rename _id → id, expose the embedded track array as trackIds
+// (matching the client JSON contract from v0), and drop internal fields.
+function serialize(p) {
+  if (!p) return p;
+  return {
+    id: p._id.toString(),
+    name: p.name,
+    trackIds: p.track_ids || [],
+  };
 }
 
+function toObjectIdOrNull(v) {
+  try { return new ObjectId(v); } catch { return null; }
+}
+
+const nameLc = (s) => String(s || '').trim().toLowerCase();
+
 export async function listPlaylists(userId) {
-  const rows = await getAll('SELECT * FROM playlists WHERE user_id = ? ORDER BY created_at', [userId]);
-  return Promise.all(rows.map(attachTrackIds));
+  // { created_at: 1, _id: 1 } gives a stable order under ms ties and is
+  // covered by the compound index { user_id: 1, created_at: 1 }.
+  const rows = await playlists
+    .find({ user_id: new ObjectId(userId) })
+    .sort({ created_at: 1, _id: 1 })
+    .toArray();
+  return rows.map(serialize);
 }
 
 export async function getPlaylist(userId, playlistId) {
-  const p = await getOne('SELECT * FROM playlists WHERE id = ? AND user_id = ?', [playlistId, userId]);
-  return p ? attachTrackIds(p) : null;
+  const oid = toObjectIdOrNull(playlistId);
+  if (!oid) return null;
+  const p = await playlists.findOne({
+    _id: oid,
+    user_id: new ObjectId(userId),
+  });
+  return serialize(p);
 }
 
+// Exact case-insensitive lookup via a stored name_lc field. This is
+// an index-covered equality query — no regex scan, no trailing-\n regex
+// quirk, and case-folding matches what create/renamePlaylist store.
 export async function findPlaylistByName(userId, name) {
-  const p = await getOne(
-    'SELECT * FROM playlists WHERE user_id = ? AND lower(name) = lower(?) LIMIT 1',
-    [userId, String(name).trim()],
-  );
-  return p ? attachTrackIds(p) : null;
+  const p = await playlists.findOne({
+    user_id: new ObjectId(userId),
+    name_lc: nameLc(name),
+  });
+  return serialize(p);
 }
 
 export async function createPlaylist(userId, name) {
   name = String(name || '').trim();
   if (!name) throw new Error('A playlist needs a name');
-  const info = await run('INSERT INTO playlists (user_id, name) VALUES (?, ?)', [userId, name]);
-  return getPlaylist(userId, Number(info.lastInsertRowid));
+  const doc = {
+    user_id: new ObjectId(userId),
+    name,
+    name_lc: name.toLowerCase(),
+    track_ids: [],
+    created_at: new Date(),
+  };
+  const r = await playlists.insertOne(doc);
+  return serialize({ ...doc, _id: r.insertedId });
 }
 
 export async function renamePlaylist(userId, playlistId, name) {
   name = String(name || '').trim();
   if (!name) throw new Error('A playlist needs a name');
-  const r = await run(
-    'UPDATE playlists SET name = ? WHERE id = ? AND user_id = ?',
-    [name, playlistId, userId],
+  const oid = toObjectIdOrNull(playlistId);
+  if (!oid) throw new Error('No such playlist');
+  const p = await playlists.findOneAndUpdate(
+    { _id: oid, user_id: new ObjectId(userId) },
+    { $set: { name, name_lc: name.toLowerCase() } },
+    { returnDocument: 'after' },
   );
-  if (r.rowsAffected === 0) throw new Error('No such playlist');
-  return getPlaylist(userId, playlistId);
+  if (!p) throw new Error('No such playlist');
+  return serialize(p);
 }
 
 export async function deletePlaylist(userId, playlistId) {
-  const r = await run('DELETE FROM playlists WHERE id = ? AND user_id = ?', [playlistId, userId]);
-  if (r.rowsAffected === 0) throw new Error('No such playlist');
+  const oid = toObjectIdOrNull(playlistId);
+  if (!oid) throw new Error('No such playlist');
+  const r = await playlists.deleteOne({
+    _id: oid,
+    user_id: new ObjectId(userId),
+  });
+  if (r.deletedCount === 0) throw new Error('No such playlist');
   return true;
 }
 
-async function assertOwnedPlaylist(userId, playlistId) {
-  const ok = await getOne('SELECT 1 FROM playlists WHERE id = ? AND user_id = ?', [playlistId, userId]);
-  if (!ok) throw new Error('No such playlist');
-}
-
+// Atomic add: one findOneAndUpdate that both checks ownership and updates.
+// Closes the TOCTOU race where a delete between assert-and-update would
+// silently return null.
 export async function addTrackToPlaylist(userId, playlistId, trackId) {
-  await assertOwnedPlaylist(userId, playlistId);
-  if (!(await getTrack(trackId))) throw new Error('No such track');
-  await run(
-    'INSERT OR IGNORE INTO playlist_tracks (playlist_id, track_id) VALUES (?, ?)',
-    [playlistId, String(trackId)],
+  const oid = toObjectIdOrNull(playlistId);
+  if (!oid) throw new Error('No such playlist');
+  const t = await tracks.findOne({ _id: String(trackId) }, { projection: { _id: 1 } });
+  if (!t) throw new Error('No such track');
+  const doc = await playlists.findOneAndUpdate(
+    { _id: oid, user_id: new ObjectId(userId) },
+    { $addToSet: { track_ids: String(trackId) } },   // dedupe automatic
+    { returnDocument: 'after' },
   );
-  return getPlaylist(userId, playlistId);
+  if (!doc) throw new Error('No such playlist');
+  return serialize(doc);
 }
 
 export async function removeTrackFromPlaylist(userId, playlistId, trackId) {
-  await assertOwnedPlaylist(userId, playlistId);
-  await run(
-    'DELETE FROM playlist_tracks WHERE playlist_id = ? AND track_id = ?',
-    [playlistId, String(trackId)],
+  const oid = toObjectIdOrNull(playlistId);
+  if (!oid) throw new Error('No such playlist');
+  const doc = await playlists.findOneAndUpdate(
+    { _id: oid, user_id: new ObjectId(userId) },
+    { $pull: { track_ids: String(trackId) } },
+    { returnDocument: 'after' },
   );
-  return getPlaylist(userId, playlistId);
+  if (!doc) throw new Error('No such playlist');
+  return serialize(doc);
 }

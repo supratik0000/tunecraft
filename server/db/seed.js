@@ -1,48 +1,70 @@
-// Idempotently insert the built-in catalog into the tracks table.
-// Runs on every server boot; user-added tracks (owner_id IS NOT NULL) are
-// left alone.
+// Idempotently sync the built-in catalog into the tracks collection.
+// Runs on every server boot; user-added tracks (owner_id !== null) are
+// never touched.
 import { pathToFileURL } from 'node:url';
-import { batchWrite, getAll } from './connection.js';
+import { tracks, likes, playlists } from './connection.js';
 import { applySchema } from './schema.js';
 import { CATALOG } from './catalog.js';
 
-const INSERT_SQL = `
-  INSERT INTO tracks (id, name, artist, album, genre, emoji, color, bpm, music_key, mood, duration, audio, owner_id)
-  VALUES (:id, :name, :artist, :album, :genre, :emoji, :color, :bpm, :music_key, :mood, :duration, :audio, NULL)
-  ON CONFLICT(id) DO UPDATE SET
-    name=excluded.name, artist=excluded.artist, album=excluded.album, genre=excluded.genre,
-    emoji=excluded.emoji, color=excluded.color, bpm=excluded.bpm, music_key=excluded.music_key,
-    mood=excluded.mood, duration=excluded.duration, audio=excluded.audio
-  WHERE tracks.owner_id IS NULL
-`;
-
 export async function seedCatalog() {
-  const catalogIds = new Set(CATALOG.map((r) => r.id));
-  const existing = await getAll('SELECT id FROM tracks WHERE owner_id IS NULL');
+  const catalogIds = CATALOG.map((r) => r.id);
 
-  const statements = [];
-  for (const row of existing) {
-    if (!catalogIds.has(row.id)) {
-      statements.push({ sql: 'DELETE FROM tracks WHERE id = ?', args: [row.id] });
-    }
+  // Drop any catalog-owned rows whose IDs are no longer in the current
+  // CATALOG (renaming/removing an entry in code propagates on next boot).
+  // User-owned tracks (owner_id !== null) are left alone.
+  // v0 used ON DELETE CASCADE from tracks → likes / playlist_tracks; Mongo
+  // has no FKs, so we clean up dangling references manually below.
+  const stale = await tracks
+    .find({ owner_id: null, _id: { $nin: catalogIds } }, { projection: { _id: 1 } })
+    .toArray();
+  const removedIds = stale.map((r) => r._id);
+  if (removedIds.length) {
+    await Promise.all([
+      tracks.deleteMany({ _id: { $in: removedIds } }),
+      likes.deleteMany({ track_id: { $in: removedIds } }),
+      playlists.updateMany({}, { $pull: { track_ids: { $in: removedIds } } }),
+    ]);
   }
-  for (const r of CATALOG) {
-    statements.push({
-      sql: INSERT_SQL,
-      args: {
-        id: r.id, name: r.name, artist: r.artist, album: r.album,
-        genre: r.genre, emoji: r.emoji, color: r.color, bpm: r.bpm,
-        music_key: r.music_key, mood: r.mood, duration: r.duration,
-        audio: r.audio,
+
+  if (CATALOG.length === 0) return 0;
+
+  // Upsert each catalog track. Filter is scoped by _id only — the current
+  // ID scheme guarantees no collision with user-owned 'u-...' IDs, so we
+  // don't need the owner_id:null clause that would send Mongo down an
+  // insertOne fallback path (which throws 11000 on duplicate _id).
+  const ops = CATALOG.map((r) => ({
+    updateOne: {
+      filter: { _id: r.id },
+      update: {
+        $set: {
+          name:      r.name,
+          artist:    r.artist,
+          album:     r.album,
+          genre:     r.genre,
+          emoji:     r.emoji,
+          color:     r.color,
+          bpm:       r.bpm,
+          music_key: r.music_key,
+          mood:      r.mood,
+          duration:  r.duration,
+          audio:     r.audio,
+        },
+        $setOnInsert: {
+          owner_id: null,
+          art: null,
+          created_at: new Date(),
+        },
       },
-    });
-  }
-  await batchWrite(statements);
+      upsert: true,
+    },
+  }));
+  await tracks.bulkWrite(ops, { ordered: false });
   return CATALOG.length;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await applySchema();
   const n = await seedCatalog();
-  console.log(`Seeded ${n} catalog tracks into the database.`);
+  console.log(`Seeded ${n} catalog tracks into MongoDB.`);
+  process.exit(0);
 }

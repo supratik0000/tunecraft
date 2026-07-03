@@ -19,18 +19,18 @@ playlistsRouter.post('/', handle(async (req, res) => {
 }));
 
 playlistsRouter.patch('/:id', handle(async (req, res) => {
-  res.json({ playlist: await renamePlaylist(req.user.id, +req.params.id, req.body?.name) });
+  res.json({ playlist: await renamePlaylist(req.user.id, req.params.id, req.body?.name) });
 }));
 
 playlistsRouter.delete('/:id', handle(async (req, res) => {
-  await deletePlaylist(req.user.id, +req.params.id);
+  await deletePlaylist(req.user.id, req.params.id);
   res.json({ ok: true });
 }));
 
 playlistsRouter.post('/:id/tracks', handle(async (req, res) => {
-  res.json({ playlist: await addTrackToPlaylist(req.user.id, +req.params.id, req.body?.trackId) });
+  res.json({ playlist: await addTrackToPlaylist(req.user.id, req.params.id, req.body?.trackId) });
 }));
 
 playlistsRouter.delete('/:id/tracks/:trackId', handle(async (req, res) => {
-  res.json({ playlist: await removeTrackFromPlaylist(req.user.id, +req.params.id, req.params.trackId) });
+  res.json({ playlist: await removeTrackFromPlaylist(req.user.id, req.params.id, req.params.trackId) });
 }));
