@@ -61,6 +61,8 @@
 .auth .toggle{margin-top:18px;text-align:center;font-size:13px;color:var(--dim)}
 .auth .toggle a{color:var(--brand);font-weight:600;cursor:pointer}
 .auth .err{margin-top:14px;color:var(--rose);font-size:13px;min-height:18px}
+.auth .err a{color:var(--brand);cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.auth .err a:hover{text-decoration:none;color:var(--purple)}
 
 /* Display-name field is only shown in sign-up mode */
 .auth-name-row{display:none}
