@@ -4,11 +4,14 @@ import { api } from '../core/api.js';
 import { $, $$ } from '../core/util.js';
 import { renderLibrary } from './library-drawer.js';
 import { refreshCurrentView } from './views.js';
+import { closeQueuePanel } from './queue-panel.js';
 
 let history = [];
 let greeted = false;
 
 function open() {
+  // Mutual right-rail exclusion — kick the queue panel out if it's up.
+  closeQueuePanel();
   $('ai-panel').classList.add('open');
   $('backdrop').classList.add('on');
   if (!greeted) {
@@ -20,8 +23,9 @@ function open() {
 
 function close() {
   $('ai-panel').classList.remove('open');
-  const libOpen = $('libdrawer').classList.contains('open');
-  if (!libOpen) $('backdrop').classList.remove('on');
+  const libOpen   = $('libdrawer').classList.contains('open');
+  const queueOpen = $('queue-panel')?.classList.contains('open');
+  if (!libOpen && !queueOpen) $('backdrop').classList.remove('on');
 }
 
 function addMsg(text, cls) {

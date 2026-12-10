@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { authRequired } from '../auth/middleware.js';
 import { handle } from './_helpers.js';
+import { apiLimiter } from '../middleware/rate-limit.js';
 import { getTrack, setTrackArt } from '../services/tracks.service.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,7 @@ const MAX_BYTES = 3 * 1024 * 1024;
 
 export const artRouter = Router();
 
-artRouter.post('/:id/art', authRequired, handle(async (req, res) => {
+artRouter.post('/:id/art', apiLimiter, authRequired, handle(async (req, res) => {
   const track = await getTrack(req.params.id);
   if (!track) throw new Error('No such track');
 

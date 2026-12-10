@@ -9,10 +9,40 @@ import { highlightPlaying } from './tracks-render.js';
 import { renderLibrary } from './library-drawer.js';
 import { refreshCurrentView } from './views.js';
 
+// ══ Pub/sub for queue + playhead changes ═════════════════════════
+// Two events, distinct semantics:
+//   'queue-changed'   → the queue array itself mutated (playQueue, removeFromQueue, clearQueueKeepCurrent).
+//                       Future subscribers (localStorage persistence, MediaSession) should listen here.
+//   'position-changed' → only state.qIdx moved (play jump, goNext, goPrev). Queue contents are unchanged.
+// The queue panel listens to both so its current-track highlight stays in sync.
+export const playbackEvents = new EventTarget();
+function emitQueueChanged()    { playbackEvents.dispatchEvent(new CustomEvent('queue-changed')); }
+function emitPositionChanged() { playbackEvents.dispatchEvent(new CustomEvent('position-changed')); }
+
 export function playQueue(list, idx) {
   state.queue = list.slice();
   state.qIdx = idx;
-  play(state.queue[state.qIdx]);
+  emitQueueChanged();                    // fire BEFORE play() so subscribers see the new queue
+  play(state.queue[state.qIdx]);         // play() fires position-changed
+}
+
+// Remove a track from the queue. No-ops on the currently-playing index
+// (users can't shoot themselves in the foot mid-play — matches Spotify).
+export function removeFromQueue(idx) {
+  if (idx < 0 || idx >= state.queue.length) return;
+  if (idx === state.qIdx) return;
+  state.queue.splice(idx, 1);
+  if (idx < state.qIdx) state.qIdx -= 1;
+  emitQueueChanged();
+}
+
+// Wipe the queue except for the currently-playing track (queue → [current], qIdx → 0).
+// If nothing is playing, empties completely.
+export function clearQueueKeepCurrent() {
+  const cur = state.queue[state.qIdx];
+  if (!cur) { state.queue = []; state.qIdx = -1; }
+  else { state.queue = [cur]; state.qIdx = 0; }
+  emitQueueChanged();
 }
 
 export function play(t) {
@@ -32,6 +62,7 @@ export function play(t) {
 
   syncNowHeart();
   highlightPlaying();
+  emitPositionChanged();          // fires on every jump/next/prev — panel re-highlights current row
 }
 
 export function goNext() {
@@ -39,7 +70,7 @@ export function goNext() {
   state.qIdx = state.shuffled
     ? Math.floor(Math.random() * state.queue.length)
     : (state.qIdx + 1) % state.queue.length;
-  play(state.queue[state.qIdx]);
+  play(state.queue[state.qIdx]);   // play() emits position-changed
 }
 
 export function goPrev() {

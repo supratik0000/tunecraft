@@ -5,6 +5,7 @@ import { state, loadPlaylists } from '../core/state.js';
 import { api } from '../core/api.js';
 import { $, $$, esc, toast } from '../core/util.js';
 import { openLiked, openPlaylist, refreshCurrentView, goHome } from './views.js';
+import { closeQueuePanel } from './queue-panel.js';
 
 export function initLibraryDrawer() {
   $('lib-toggle').addEventListener('click', toggleDrawer);
@@ -19,14 +20,16 @@ export function closeDrawer() { $('libdrawer').classList.remove('open'); maybeHi
 export function toggleDrawer(){ $('libdrawer').classList.contains('open') ? closeDrawer() : openDrawer(); }
 
 function maybeHideBackdrop() {
-  const aiOpen  = $('ai-panel').classList.contains('open');
-  const libOpen = $('libdrawer').classList.contains('open');
-  if (!aiOpen && !libOpen) $('backdrop').classList.remove('on');
+  const aiOpen    = $('ai-panel').classList.contains('open');
+  const libOpen   = $('libdrawer').classList.contains('open');
+  const queueOpen = $('queue-panel')?.classList.contains('open');
+  if (!aiOpen && !libOpen && !queueOpen) $('backdrop').classList.remove('on');
 }
 export function closeAllOverlays() {
   $('libdrawer').classList.remove('open');
   $('ai-panel').classList.remove('open');
-  $('backdrop').classList.remove('on');
+  // closeQueuePanel handles its own button/aria state + ref-counts the backdrop.
+  closeQueuePanel();
 }
 
 export function renderLibrary(filter = '') {

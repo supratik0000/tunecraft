@@ -11,6 +11,7 @@ import { initPlayerControls }               from './ui/player-controls.js';
 import { initPlaybackBridge }               from './ui/playback.js';
 import { initVisualizer }                   from './ui/visualizer.js';
 import { initAiPanel }                      from './ui/ai-panel.js';
+import { initQueuePanel }                   from './ui/queue-panel.js';
 
 // ── App boot (after a successful login) ─────────────────────
 async function bootApp() {
@@ -38,6 +39,7 @@ initPlaybackBridge();
 initPlayerControls();
 initVisualizer();
 initAiPanel();
+initQueuePanel();
 
 // ── Try silent re-auth using a stored token ────────────────
 (async function init() {

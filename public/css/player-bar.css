@@ -112,3 +112,10 @@
   .pb-progress{grid-column:1 / -1;order:5;padding:0 8px 8px}
   .pb-extras .pb-vol-track{display:none}
 }
+
+/* Very narrow — hide shuffle/repeat and the volume icon so the queue
+   button fits alongside heart in the extras cluster. Users still get
+   prev-play-next + like + queue on the sticky bar. */
+@media (max-width:600px){
+  #pb-shuffle, #pb-repeat, #pb-vol-btn{display:none}
+}

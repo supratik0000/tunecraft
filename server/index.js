@@ -7,7 +7,8 @@ import cors from 'cors';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-import { PORT } from './config/env.js';
+import { PORT, TRUST_PROXY } from './config/env.js';
+import { pageLimiter } from './middleware/rate-limit.js';
 import { applySchema }   from './db/schema.js';
 import { seedCatalog }   from './db/seed.js';
 
@@ -28,13 +29,14 @@ await applySchema();
 const seeded = await seedCatalog();
 
 const app = express();
+app.set('trust proxy', TRUST_PROXY);
 app.use(cors());
 app.use(express.json({ limit: '6mb' }));
 
 // Static — uploaded album art
 app.use('/uploads', express.static(uploadsDir));
 
-// API
+// API (each route applies its own rate limiter; see middleware/rate-limit.js)
 app.use('/api/auth',      authRouter);
 app.use('/api/tracks',    tracksRouter);
 app.use('/api/tracks',    artRouter);        // /api/tracks/:id/art
@@ -46,7 +48,7 @@ app.use('/api/health',    healthRouter(seeded));
 // Frontend (the same server hosts the SPA so there is one process to run)
 const publicDir = join(__dirname, '..', 'public');
 app.use(express.static(publicDir));
-app.get('*', (req, res, next) => {
+app.get('*', pageLimiter, (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   res.sendFile(join(publicDir, 'index.html'));
 });

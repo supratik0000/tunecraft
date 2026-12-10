@@ -62,13 +62,18 @@ export function initAuth() {
   $('af-email').addEventListener('input', () => {
     const email = $('af-email').value.trim();
     const hint = $('af-email-hint');
-    if (!email || !email.includes('@')) { hint.innerHTML = ''; return; }
+    if (!email || !email.includes('@')) { hint.replaceChildren(); return; }
     const fix = suggestEmailFix(email);
     if (fix) {
-      hint.innerHTML = `Did you mean <a id="email-fix">${fix}</a>?`;
-      $('email-fix').onclick = () => { $('af-email').value = fix; hint.innerHTML = ''; };
+      // Build the link as DOM nodes: `fix` contains what the user typed,
+      // so it must be set as text, never parsed as HTML.
+      const link = document.createElement('a');
+      link.id = 'email-fix';
+      link.textContent = fix;
+      link.onclick = () => { $('af-email').value = fix; hint.replaceChildren(); };
+      hint.replaceChildren('Did you mean ', link, '?');
     } else {
-      hint.innerHTML = '';
+      hint.replaceChildren();
     }
   });
 
@@ -86,7 +91,7 @@ export function initAuth() {
       state.user = data.user;
       await onSignedInCallback?.();
     } catch (err) {
-      $('auth-err').textContent = err.message;
+      showAuthError(err);
     } finally {
       btn.disabled = false;
     }
@@ -99,6 +104,30 @@ export function initAuth() {
   });
   document.addEventListener('click', () => $('usermenu').classList.add('hidden'));
   $('usermenu').addEventListener('click', (e) => e.stopPropagation());
+}
+
+// Turn a raw error into a helpful auth message. When Sign In gets a 401,
+// offer a shortcut to the signup form (new users often land on Sign In by
+// default and don't notice the "Create an account" link). Symmetric case
+// for Create Account 409 (email already exists → offer Sign In).
+function showAuthError(err) {
+  const el = $('auth-err');
+  if (authMode === 'login' && err.status === 401) {
+    el.innerHTML = 'Incorrect email or password. Don\'t have an account? <a id="err-switch-to-signup">Create one instead →</a>';
+    $('err-switch-to-signup').onclick = () => {
+      setAuthMode('signup');
+      $('af-pass').value = '';                    // treat old value as stale
+      ($('af-name').value ? $('af-pass') : $('af-name')).focus();
+    };
+  } else if (authMode === 'signup' && err.status === 409) {
+    el.innerHTML = 'That email is already registered. <a id="err-switch-to-login">Sign in instead →</a>';
+    $('err-switch-to-login').onclick = () => {
+      setAuthMode('login');
+      $('af-pass').focus();
+    };
+  } else {
+    el.textContent = err.message;
+  }
 }
 
 export function signOut() {

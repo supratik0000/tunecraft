@@ -1,45 +1,41 @@
-// Database connection — @libsql/client speaks SQLite SQL but works against
-// both a local file (for dev) and a hosted Turso database (for production).
-// The same code path runs in both modes; only the URL changes.
-//
-// Local dev:  file:./data/app.db        — a regular SQLite file on disk
-// Turso prod: libsql://your-db.turso.io — hosted database + auth token
-import { createClient } from '@libsql/client';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { mkdirSync } from 'node:fs';
-import { TURSO } from '../config/env.js';
+// MongoDB connection layer.
+// v1: everything (users, playlists, likes, tracks) lives in one database.
+// The MONGO_URI env var carries the connection string — either a local
+// mongod (mongodb://localhost:27017) or MongoDB Atlas (mongodb+srv://…).
+import { MongoClient } from 'mongodb';
+import { MONGO } from '../config/env.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-export const dataDir = join(__dirname, '..', 'data');
-mkdirSync(dataDir, { recursive: true });
-
-const url = TURSO.url || `file:${join(dataDir, 'app.db')}`;
-const authToken = TURSO.token || undefined;
-
-export const db = createClient({ url, authToken });
-
-// ── Query helpers ───────────────────────────────────────────
-// Thin wrappers over db.execute so the rest of the codebase reads
-// naturally without having to think about Row vs row vs rowsAffected
-// every time.
-
-export async function getOne(sql, args = []) {
-  const r = await db.execute({ sql, args });
-  return r.rows[0];
+if (!MONGO.uri) {
+  console.error(
+    '\n  MONGO_URI is not set.\n' +
+    '  Add it to server/.env.\n' +
+    '  Get a free connection string at https://cloud.mongodb.com (create an M0 cluster)\n' +
+    '  or run a local mongod and set MONGO_URI=mongodb://localhost:27017\n',
+  );
+  process.exit(1);
 }
 
-export async function getAll(sql, args = []) {
-  const r = await db.execute({ sql, args });
-  return r.rows;
-}
+// Top-level await — server/index.js already uses TLA, so blocking boot on
+// Mongo connect is consistent. If the URI is unreachable the process fails
+// loudly rather than serving requests without a database.
+export const client = new MongoClient(MONGO.uri);
+await client.connect();
 
-export async function run(sql, args = []) {
-  return db.execute({ sql, args });
-}
+export const db        = client.db(MONGO.dbName);
+export const users     = db.collection('users');
+export const tracks    = db.collection('tracks');
+export const playlists = db.collection('playlists');
+export const likes     = db.collection('likes');
 
-// Batch of statements inside a write transaction.
-// Pass an array of { sql, args } objects.
-export async function batchWrite(statements) {
-  return db.batch(statements, 'write');
+// Idempotent index creation. Called once from applySchema() at boot.
+export async function ensureIndexes() {
+  await Promise.all([
+    users.createIndex({ email: 1 }, { unique: true }),
+    tracks.createIndex({ owner_id: 1 }),
+    // Compound index covers listPlaylists()'s per-user sort AND
+    // findPlaylistByName()'s per-user name_lc equality lookup.
+    playlists.createIndex({ user_id: 1, created_at: 1 }),
+    playlists.createIndex({ user_id: 1, name_lc: 1 }),
+    likes.createIndex({ user_id: 1, track_id: 1 }, { unique: true }),
+  ]);
 }

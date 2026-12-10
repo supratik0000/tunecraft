@@ -26,14 +26,14 @@ services:
       - key: JWT_SECRET
         generateValue: true
 
-      # ── Turso (persistent database) ──
-      # Paste these two from the Turso dashboard after creating a database.
-      # Without them, the server falls back to an ephemeral local SQLite
-      # file that gets wiped every redeploy.
-      - key: TURSO_DATABASE_URL
+      # ── MongoDB (persistent database — REQUIRED) ──
+      # Paste the connection string from MongoDB Atlas
+      # (https://cloud.mongodb.com — free M0 tier, 512 MB) here.
+      # Without it, the server fails to boot.
+      - key: MONGO_URI
         sync: false
-      - key: TURSO_AUTH_TOKEN
-        sync: false
+      - key: MONGO_DB_NAME
+        value: tunecraft
 
       # ── AI assistant ──
       # Default AI provider. Change in the dashboard if you prefer another.
