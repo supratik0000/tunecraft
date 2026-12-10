@@ -4,7 +4,7 @@
 // catches obvious garbage like "abc@asdfghjkl.qqq" that passes regex.
 import { promises as dns } from 'node:dns';
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAX_EMAIL_LENGTH = 254;   // RFC 5321 limit for a whole address
 
 // Tiny in-memory cache so repeated signups from the same domain don't
 // hit DNS every time. Lives only for the process — fine on the free tier
@@ -12,8 +12,17 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const _cache = new Map();          // domain → { ok, expiresAt }
 const TTL_MS = 10 * 60 * 1000;     // 10 minutes
 
+// Same rule the old regex /^[^@\s]+@[^@\s]+\.[^@\s]+$/ enforced: exactly one
+// "@", no whitespace, something before the "@", and a domain with a dot that
+// has characters on both sides. Checked with plain string scans because
+// that regex could backtrack for a very long time on crafted input.
 export function emailFormatOk(email) {
-  return EMAIL_RE.test(String(email || ''));
+  const s = String(email || '');
+  if (s.length > MAX_EMAIL_LENGTH || /\s/.test(s)) return false;
+  const at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  const domain = s.slice(at + 1);
+  return domain.length >= 3 && domain.slice(1, -1).includes('.');
 }
 
 export async function domainHasMail(email) {

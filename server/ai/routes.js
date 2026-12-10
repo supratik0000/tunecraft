@@ -4,12 +4,13 @@ import { authRequired } from '../auth/middleware.js';
 import { resolveProvider } from './providers.js';
 import { runOpenAI } from './openai-runner.js';
 import { runAnthropic } from './anthropic-runner.js';
+import { aiLimiter } from '../middleware/rate-limit.js';
 
 const HISTORY_LIMIT = 12;
 
 export const agentRouter = Router();
 
-agentRouter.post('/chat', authRequired, async (req, res) => {
+agentRouter.post('/chat', aiLimiter, authRequired, async (req, res) => {
   const cfg = resolveProvider();
   if (!cfg.enabled) {
     return res.status(503).json({

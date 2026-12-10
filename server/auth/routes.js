@@ -5,12 +5,13 @@ import { hashPassword, verifyPassword } from './passwords.js';
 import { signToken, publicUser } from './tokens.js';
 import { authRequired } from './middleware.js';
 import { emailFormatOk, domainHasMail } from './email-check.js';
+import { authLimiter } from '../middleware/rate-limit.js';
 
 export const authRouter = Router();
 
 const MIN_PASSWORD = 6;
 
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', authLimiter, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
   const displayName = String(req.body?.displayName || '').trim() || email.split('@')[0];
@@ -37,7 +38,7 @@ authRouter.post('/register', async (req, res) => {
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', authLimiter, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
 

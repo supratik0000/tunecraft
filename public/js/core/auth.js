@@ -62,13 +62,18 @@ export function initAuth() {
   $('af-email').addEventListener('input', () => {
     const email = $('af-email').value.trim();
     const hint = $('af-email-hint');
-    if (!email || !email.includes('@')) { hint.innerHTML = ''; return; }
+    if (!email || !email.includes('@')) { hint.replaceChildren(); return; }
     const fix = suggestEmailFix(email);
     if (fix) {
-      hint.innerHTML = `Did you mean <a id="email-fix">${fix}</a>?`;
-      $('email-fix').onclick = () => { $('af-email').value = fix; hint.innerHTML = ''; };
+      // Build the link as DOM nodes: `fix` contains what the user typed,
+      // so it must be set as text, never parsed as HTML.
+      const link = document.createElement('a');
+      link.id = 'email-fix';
+      link.textContent = fix;
+      link.onclick = () => { $('af-email').value = fix; hint.replaceChildren(); };
+      hint.replaceChildren('Did you mean ', link, '?');
     } else {
-      hint.innerHTML = '';
+      hint.replaceChildren();
     }
   });
 

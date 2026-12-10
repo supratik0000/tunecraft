@@ -7,6 +7,13 @@ export const PORT = Number(process.env.PORT) || 4000;
 export const JWT_SECRET = process.env.JWT_SECRET || 'dev-insecure-secret-change-me';
 export const TOKEN_TTL = '30d';
 
+// How many reverse proxies sit in front of the server. Rate limiting needs
+// it to see each visitor's real IP rather than the proxy's. Render runs one
+// (and sets RENDER=true); running locally there are none.
+export const TRUST_PROXY = process.env.TRUST_PROXY !== undefined && process.env.TRUST_PROXY !== ''
+  ? Number(process.env.TRUST_PROXY)
+  : (process.env.RENDER ? 1 : 0);
+
 // MongoDB — required. Get a free connection string from MongoDB Atlas
 // (M0 tier, 512 MB) at https://cloud.mongodb.com. The URI can point at a
 // local mongod (mongodb://localhost:27017) for development.
