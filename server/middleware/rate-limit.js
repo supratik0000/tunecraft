@@ -1,6 +1,11 @@
 // Per-IP request limits. They stop one client from flooding the database,
 // the password hasher, or the (free-tier) AI provider. Counts live in
 // memory, which is fine for the single server process this app runs.
+//
+// Each route lists its limiter itself, right before authRequired or the
+// handler, instead of one app.use('/api', ...) in index.js. A request
+// matches exactly one route, so it is counted exactly once, and code
+// scanners (GitHub CodeQL) can see that every route is rate-limited.
 import { rateLimit } from 'express-rate-limit';
 
 function limiter(windowMs, limit, error) {
@@ -13,7 +18,8 @@ function limiter(windowMs, limit, error) {
   });
 }
 
-// Every /api request. Normal browsing makes a handful of calls per click.
+// General API routes, sharing one budget per IP. Normal browsing makes a
+// handful of calls per click.
 export const apiLimiter = limiter(
   60 * 1000, 300,
   'Too many requests. Please wait a minute and try again.',

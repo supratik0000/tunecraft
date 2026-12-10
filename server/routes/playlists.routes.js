@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authRequired } from '../auth/middleware.js';
 import { handle } from './_helpers.js';
+import { apiLimiter } from '../middleware/rate-limit.js';
 import {
   listPlaylists, createPlaylist, renamePlaylist, deletePlaylist,
   addTrackToPlaylist, removeTrackFromPlaylist,
@@ -8,7 +9,7 @@ import {
 
 export const playlistsRouter = Router();
 
-playlistsRouter.use(authRequired);
+playlistsRouter.use(apiLimiter, authRequired);
 
 playlistsRouter.get('/', handle(async (req, res) => {
   res.json({ playlists: await listPlaylists(req.user.id) });

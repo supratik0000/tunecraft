@@ -5,7 +5,7 @@ import { hashPassword, verifyPassword } from './passwords.js';
 import { signToken, publicUser } from './tokens.js';
 import { authRequired } from './middleware.js';
 import { emailFormatOk, domainHasMail } from './email-check.js';
-import { authLimiter } from '../middleware/rate-limit.js';
+import { apiLimiter, authLimiter } from '../middleware/rate-limit.js';
 
 export const authRouter = Router();
 
@@ -49,6 +49,6 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   res.json({ token: signToken(user), user: publicUser(user) });
 });
 
-authRouter.get('/me', authRequired, (req, res) => {
+authRouter.get('/me', apiLimiter, authRequired, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });

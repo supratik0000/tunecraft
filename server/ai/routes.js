@@ -4,7 +4,7 @@ import { authRequired } from '../auth/middleware.js';
 import { resolveProvider } from './providers.js';
 import { runOpenAI } from './openai-runner.js';
 import { runAnthropic } from './anthropic-runner.js';
-import { aiLimiter } from '../middleware/rate-limit.js';
+import { aiLimiter, apiLimiter } from '../middleware/rate-limit.js';
 
 const HISTORY_LIMIT = 12;
 
@@ -39,7 +39,7 @@ agentRouter.post('/chat', aiLimiter, authRequired, async (req, res) => {
   }
 });
 
-agentRouter.get('/status', (req, res) => {
+agentRouter.get('/status', apiLimiter, (req, res) => {
   const c = resolveProvider();
   res.json({ enabled: c.enabled, provider: c.name, model: c.enabled ? c.model : null });
 });

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { PORT, TRUST_PROXY } from './config/env.js';
-import { apiLimiter, pageLimiter } from './middleware/rate-limit.js';
+import { pageLimiter } from './middleware/rate-limit.js';
 import { applySchema }   from './db/schema.js';
 import { seedCatalog }   from './db/seed.js';
 
@@ -36,8 +36,7 @@ app.use(express.json({ limit: '6mb' }));
 // Static — uploaded album art
 app.use('/uploads', express.static(uploadsDir));
 
-// API (every route below shares one per-IP request limit)
-app.use('/api',           apiLimiter);
+// API (each route applies its own rate limiter; see middleware/rate-limit.js)
 app.use('/api/auth',      authRouter);
 app.use('/api/tracks',    tracksRouter);
 app.use('/api/tracks',    artRouter);        // /api/tracks/:id/art
